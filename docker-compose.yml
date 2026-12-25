@@ -1,0 +1,18 @@
+services:
+  mafl:
+    container_name: mafl
+    build: .
+    image: mafl-admin:latest
+    restart: unless-stopped
+    ports:
+      - '3000:3000'
+    environment:
+      # Set MAFL_ADMIN_PASSWORD to enable the /admin panel (leave empty to disable)
+      - MAFL_ADMIN_PASSWORD=change-me-strong-password
+      # Optional initial admin username (default: admin; can be changed inside /admin)
+      # - MAFL_ADMIN_USERNAME=admin
+      # Emergency bypass switch if you lock yourself out via IP allowlist
+      # - MAFL_ACCESS_CONTROL_BYPASS=false
+    volumes:
+      # Persists config.yml, admin-auth.json, local icons (icons/), and Bing wallpapers (wallpapers/)
+      - ./data:/app/data

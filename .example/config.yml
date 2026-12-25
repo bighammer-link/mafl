@@ -1,0 +1,159 @@
+title: My Home Page
+lang: en
+theme: light
+checkUpdates: false
+layout:
+  grid:
+    small: 2
+    medium: 2
+    large: 3
+    xlarge: 4
+behaviour:
+  target: _blank
+appearance:
+  background:
+    # Supported modes: solid | bing | custom
+    mode: solid
+    blur: 2
+    overlayOpacity: 35
+  clock:
+    enabled: true
+    showSeconds: false
+    showDate: true
+    showGreeting: true
+  mobileCompact: false
+  groupFilterBar: true
+weather:
+  enabled: false
+  locationName: Tokyo
+  latitude: 35.6895
+  longitude: 139.6917
+  timezone: Asia/Tokyo
+  unit: celsius
+# Optional IP allowlist (can also be managed visually in /admin -> Access Control)
+# accessControl:
+#   enabled: false
+#   trustProxy: true
+#   action: drop # drop | 403 | 404
+#   recordBlocked: false
+#   allowlist:
+#     - value: 192.168.1.0/24
+#       note: Home LAN
+tags:
+  - name: Home
+    color: emerald
+  - name: Infra
+    color: blue
+  - name: Media
+    color: purple
+  - name: Dev
+    color: amber
+services:
+  Self-Hosted:
+    - title: Home Assistant
+      description: Smart home automation hub
+      link: https://www.home-assistant.io/
+      tags:
+        - Home
+      icon:
+        name: simple-icons:homeassistant
+        wrap: true
+        color: '#18bcf2'
+    - title: AdGuard Home
+      description: Network-wide DNS ad blocker
+      link: https://adguard.com/
+      tags:
+        - Home
+      icon:
+        name: simple-icons:adguard
+        wrap: true
+        color: '#68bc71'
+    - title: Jellyfin
+      description: Open-source media streaming server
+      link: https://jellyfin.org/
+      tags:
+        - Media
+      icon:
+        name: simple-icons:jellyfin
+        wrap: true
+        color: '#00a4dc'
+    - title: Immich
+      description: Self-hosted photo & video backup
+      link: https://immich.app/
+      tags:
+        - Media
+      icon:
+        name: simple-icons:immich
+        wrap: true
+        color: '#4250af'
+
+  Infrastructure:
+    - title: Traefik
+      description: Cloud-native edge reverse proxy
+      link: https://traefik.io/
+      tags:
+        - Infra
+      icon:
+        name: devicon:traefikproxy
+        wrap: true
+    - title: Portainer
+      description: Visual Docker & container management
+      link: https://www.portainer.io/
+      tags:
+        - Infra
+      icon:
+        name: devicon:portainer
+        wrap: true
+    - title: Grafana
+      description: Metrics & observability dashboards
+      link: https://grafana.com/
+      tags:
+        - Infra
+      icon:
+        name: logos:grafana
+        wrap: true
+    - title: Gitea
+      description: Lightweight self-hosted Git service
+      link: https://about.gitea.com/
+      tags:
+        - Dev
+      icon:
+        name: simple-icons:gitea
+        wrap: true
+        color: '#609926'
+    - title: Legacy Service (Hidden Demo)
+      description: Disabled card hidden from homepage
+      link: https://example.com
+      enabled: false
+      icon:
+        name: mdi:archive-outline
+        wrap: true
+        color: '#64748b'
+
+  Productivity:
+    - title: Nextcloud
+      description: Private cloud drive & collaboration
+      link: https://nextcloud.com/
+      tags:
+        - Home
+      icon:
+        name: simple-icons:nextcloud
+        wrap: true
+        color: '#0082c9'
+    - title: Vaultwarden
+      description: Self-hosted password manager
+      link: https://github.com/dani-garcia/vaultwarden
+      tags:
+        - Infra
+      icon:
+        name: simple-icons:bitwarden
+        wrap: true
+        color: '#175ddc'
+    - title: VS Code Server
+      description: Browser-based code workspace
+      link: https://coder.com/
+      tags:
+        - Dev
+      icon:
+        name: devicon:vscode
+        wrap: true
