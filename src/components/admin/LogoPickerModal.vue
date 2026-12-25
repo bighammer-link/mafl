@@ -13,7 +13,7 @@
               {{ t('Choose or Search Logo', '选择或搜索图标') }}
             </h3>
             <p class="text-xs text-fg-dimmed mt-0.5">
-              {{ t('Curated self-hosted libraries, Wallos-style web logo search, Iconify vectors, and local uploads', '支持开源图标库、全网搜 Logo（Wallos 风格）、Iconify 矢量图标与本地上传') }}
+              {{ t('Curated self-hosted libraries, web logo search, Iconify vectors, and local uploads', '支持开源图标库、全网搜 Logo、Iconify 矢量图标与本地上传') }}
             </p>
           </div>
           <button

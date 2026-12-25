@@ -2,7 +2,7 @@
 
 # Mafl Admin Edition
 
-**基于 [Mafl](https://github.com/hywax/mafl) 深度增强的极简高速个人导航页 — 内置可视化后台管理、Wallos 风格图标检索、Bing 每日壁纸、Open-Meteo 实时天气与 IP 白名单访问控制。**
+**基于 [Mafl](https://github.com/hywax/mafl) 深度增强的极简高速个人导航页 — 内置可视化后台管理、多源图标检索、Bing 每日壁纸、Open-Meteo 实时天气与 IP 白名单访问控制。**
 
 <p>
   <img src="https://img.shields.io/badge/Nuxt-3-00DC82?style=flat-square&logo=nuxt.js&logoColor=white" alt="Nuxt 3" />
@@ -33,7 +33,7 @@
 - **完整多语言支持**：保留原项目 Mafl 全部 **11 种首页语言**（`en`、`zh`、`ru`、`de`、`fr`、`es`、`pl`、`nl`、`hi`、`ar`、`gr`），时钟与天气自动随语言本地化，同时 `/admin` 后台支持右上角一键切换 **English / 简体中文**。
 - **单卷极简持久化**：`config.yml`、本地图标（`icons/`）、Bing 壁纸缓存（`wallpapers/`）与加密凭证（`admin-auth.json`）统一持久化在 `/app/data`。
 
-### 🔍 Wallos 风格图标检索与自动压缩
+### 🔍 多源图标检索与自动压缩
 - **5 合 1 图标来源**：聚合开源自托管图标库（`selfh.st/icons`、`homarr-labs/dashboard-icons`）、全网搜 Logo（DuckDuckGo / Brave）、Iconify 矢量图标、本地上传/已存图标库以及直链/Emoji。
 - **一键本地化 + 浏览器端自动瘦身**：远程图标支持自动下载保存至 `/app/data/icons/`（内置 SSRF 防护与严格图片魔数校验）；本地上传位图自动在浏览器端按比例缩放到 `192×192`（3× 视网膜清晰度）并转为轻量 WebP。
 - **防误删保护**：本地图标库自动标注绿色 **「使用中」** 角标，删除前弹窗二次确认。
@@ -70,7 +70,7 @@
   </tr>
   <tr>
     <td width="50%">
-      <strong>后台 — Wallos 风格 5 标签图标选择器</strong><br />
+      <strong>后台 — 5 标签多源图标选择器</strong><br />
       <img src="./screenshots/admin-logo-picker.png" alt="图标选择器" />
     </td>
     <td width="50%">

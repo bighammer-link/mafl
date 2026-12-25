@@ -2,7 +2,7 @@
 
 # Mafl Admin Edition
 
-**A blazing-fast, self-hosted minimalist homepage built on [Mafl](https://github.com/hywax/mafl) — supercharged with a full visual Admin Panel, Wallos-style Logo Search, Bing Daily Wallpaper, Open-Meteo Weather, and built-in IP Allowlist.**
+**A blazing-fast, self-hosted minimalist homepage built on [Mafl](https://github.com/hywax/mafl) — supercharged with a full visual Admin Panel, Multi-Source Logo Search, Bing Daily Wallpaper, Open-Meteo Weather, and built-in IP Allowlist.**
 
 <p>
   <img src="https://img.shields.io/badge/Nuxt-3-00DC82?style=flat-square&logo=nuxt.js&logoColor=white" alt="Nuxt 3" />
@@ -33,7 +33,7 @@
 - **Full multi-language support**: Preserves all **11 homepage locales** from upstream Mafl (`en`, `zh`, `ru`, `de`, `fr`, `es`, `pl`, `nl`, `hi`, `ar`, `gr`) with localized clock/weather formatting, plus a one-click **English / 简体中文** switcher across the entire `/admin` UI.
 - **Single-volume persistence**: Stores `config.yml`, local icons (`icons/`), Bing wallpapers (`wallpapers/`), and encrypted admin credentials (`admin-auth.json`) inside one `/app/data` volume.
 
-### 🔍 Wallos-Style Logo Picker & Auto-Compression
+### 🔍 Multi-Source Logo Search & Auto-Compression
 - **5-in-1 icon sources**: Curated self-hosted libraries (`selfh.st/icons` & `homarr-labs/dashboard-icons`), web logo search (DuckDuckGo / Brave), Iconify vector icons, local upload / saved library, and direct URL / Emoji.
 - **One-click localization & auto-compression**: Remote logos can be downloaded directly to `/app/data/icons/` with SSRF protection and strict magic-byte validation; uploaded bitmaps are automatically resized (up to `192×192` retina) and converted to lightweight WebP in the browser.
 - **Safe deletion**: Saved icons in use are labeled **"In Use"** with a confirmation warning before removal.
@@ -70,7 +70,7 @@
   </tr>
   <tr>
     <td width="50%">
-      <strong>Admin — Wallos-Style 5-Tab Logo Picker</strong><br />
+      <strong>Admin — 5-Tab Multi-Source Logo Picker</strong><br />
       <img src="./screenshots/admin-logo-picker.png" alt="Logo Picker Modal" />
     </td>
     <td width="50%">
