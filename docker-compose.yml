@@ -5,6 +5,8 @@ services:
     image: mafl-admin:latest
     restart: unless-stopped
     ports:
+      # When deploying behind Nginx/Caddy/Traefik on the same host, prefer '127.0.0.1:3000:3000'
+      # so external traffic cannot bypass your reverse proxy.
       - '3000:3000'
     environment:
       # Set MAFL_ADMIN_PASSWORD to enable the /admin panel (leave empty to disable)

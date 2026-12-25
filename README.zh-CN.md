@@ -205,6 +205,41 @@ accessControl:
 
 ---
 
+## 📋 部署前提与功能依赖说明
+
+### IP 白名单（访问控制）使用前提
+
+Mafl 内置的 IP 白名单在**直连场景下零外部依赖**即可生效；若部署在**反向代理后方**，请务必确认以下要点：
+
+1. **反向代理与真实 IP 透传规则**
+   - 当 `accessControl.trustProxy: true`（默认开启）时，Mafl **仅信任来自本机或私网段**（`127.0.0.0/8`、`10.0.0.0/8`、`172.16.0.0/12`、`192.168.0.0/16`、`169.254.0.0/16`、`::1`、`fc00::/7`、`fe80::/10`）的反代连接携带的请求头，公网直连无法伪造请求头绕过。
+   - 请求头读取优先级：`X-Real-IP` → `CF-Connecting-IP` → `X-Forwarded-For`（首个合法 IP）。
+   - **同时使用 Cloudflare（小黄云 / `cloudflared`）+ Nginx 时的避坑点**：Nginx **不要**直接写 `proxy_set_header X-Real-IP $remote_addr;`（否则 `$remote_addr` 是 Cloudflare 节点 IP，且会覆盖优先级更低的 `CF-Connecting-IP`）；请省略 `X-Real-IP` 让 Mafl 直接读取 `CF-Connecting-IP`，或在 Nginx 中通过 `set_real_ip_from` 还原真实 IP。
+   - **反代场景端口绑定建议**：与反代同机部署时，建议将 `docker-compose.yml` 中的 `'3000:3000'` 改为 `'127.0.0.1:3000:3000'`，防止外部绕过反代直连 3000 端口。
+2. **不同反代软件下 `action: drop`（静默断连）的区别**
+   - **无反代直连**：无需任何额外配置，`drop` 直接断开底层 TCP 连接。
+   - **Nginx 反向代理**：检测到经由反代时，`drop` 会向上游返回 `HTTP 444`。**必须在 Nginx 中配置 `proxy_intercept_errors on; error_page 444 = @mafl_drop;`**（见下方配置示例）才能真正静默断连；否则浏览器只会收到一个空 `444` 响应。
+   - **Caddy / Traefik / Nginx Proxy Manager / Cloudflare Tunnel**：非 Nginx 反代不支持 Nginx 原生 `return 444` 静默断开，使用 `drop` 可能变成 `502` 或直接透传 `444`。此类环境建议在后台将拦截动作选为 **`403`** 或 **`404`**（或在反代/WAF 层做 IP 限制）。
+3. **开启前自检（Docker 桥接 NAT 注意事项）**
+   - 在部分 Docker bridge 环境下（如开启 `userland-proxy`、IPv6 访问 IPv4 映射端口、或 Docker Desktop 无反代直连），容器看到的可能是网桥网关 `172.17.0.1` 而非真实来源 IP。
+   - **开启 IP 白名单前，请先进入 `/admin → 访问控制` 确认顶部「你当前的访问 IP」是否为你的真实公网/局域网 IP**（而非 `172.x.x.1` 或 CDN 回源 IP）。
+   - 本机回环（`127.0.0.1` / `::1`）始终放行，因此开启白名单**不会影响容器内置的 `HEALTHCHECK`（`/api/health`）**。
+
+### 各功能外部网络依赖一览
+
+核心导航与后台功能**完全支持纯离线运行**；以下可选联网功能需要容器具备对应出网访问能力：
+
+| 功能模块 | 所需外部访问 / 条件 | 离线或无法访问时的表现 |
+| :--- | :--- | :--- |
+| **导航首页、`/admin` 后台、本地上传图标、纯色背景** | 无外部依赖（完全离线可用） | 正常使用 |
+| **IP 白名单 — 静态 IP / CIDR** | 无外部依赖（仅 Nginx 下用 `action: drop` 时需配 `error_page 444`） | 正常使用 |
+| **IP 白名单 — DDNS 域名** | 容器具备正常 DNS（`A` / `AAAA`）解析能力 | 保留上次已解析缓存 IP，新域名暂无法解析 |
+| **Bing 每日壁纸** | `www.bing.com` | 自动降级使用本地已缓存的最近一张壁纸 |
+| **Open-Meteo 实时天气与城市搜索** | `api.open-meteo.com`、`geocoding-api.open-meteo.com` | 自动隐藏天气角标，不影响首页打开 |
+| **多源图标检索** | 图标库：`cdn.jsdelivr.net`；全网搜：`duckduckgo.com` / `search.brave.com`；矢量图标：`api.iconify.design` | 仍可正常使用「本地上传 / 已存库」与「URL / Emoji」 |
+
+---
+
 ## 🌐 推荐 Nginx 反向代理配置（444 静默断连 + Brotli + WebSocket）
 
 配合 Mafl 的 IP 白名单（`action: drop`）部署在 Nginx 后方时，可将上游返回的 `444` 映射为 Nginx 原生断连，并开启 Brotli / Gzip 压缩：
@@ -261,6 +296,43 @@ server {
         proxy_read_timeout 86400;
     }
 }
+```
+
+---
+
+## 🤖 让 AI 自动帮你部署与验收（可直接复制的 Prompt）
+
+如果你使用 AI 运维/编程助手（如 Claude Code、Codex、Cursor、Antigravity 等）来自动部署本项目，可以直接复制下方提示词，替换 `<尖括号>` 中的参数发给 AI：
+
+```text
+请帮我在这台服务器上部署并完整测试开源项目 https://github.com/bighammer-link/mafl 。
+
+部署参数：
+- 代码目录：/opt/mafl-app（持久化数据目录：/opt/mafl-data）
+- 后台初始密码（MAFL_ADMIN_PASSWORD）：<替换为你的强密码>
+- 后台初始账号（默认 admin）：admin
+- 访问方式：<二选一：填写 "Nginx HTTPS 反向代理，域名 <你的域名>" 或 "仅局域网直连 3000 端口">
+- IP 白名单：<二选一：填写 "暂不开启" 或 "确认真实 IP 识别正常后再开启，放行：<你的IP/CIDR/DDNS>">
+- 默认首页语言 / 主题：zh / light
+
+执行步骤与要求：
+1. 检查宿主机依赖（Docker、Docker Compose；若使用 Nginx HTTPS 同步检查 Nginx 与 Certbot）。
+2. 克隆仓库到代码目录，从 .example/config.yml 初始化 <数据目录>/config.yml，并配置 docker-compose.yml：
+   - 挂载 <数据目录>:/app/data 并配置 MAFL_ADMIN_PASSWORD。
+   - 若同机配合反代部署，将端口绑定为 127.0.0.1:3000:3000；若局域网直连则绑定 3000:3000。
+3. 构建并启动容器（docker compose up -d --build），等待 `/api/health` 返回 HTTP 200 且容器状态变为 healthy。
+4. 若启用 Nginx HTTPS 反向代理：
+   - 为 <你的域名> 签发或配置 HTTPS 证书。
+   - 严格参考项目 README.zh-CN.md 配置 Nginx：keepalive 上游指向 127.0.0.1:3000、WebSocket Upgrade 头、Gzip（若支持同步开启 Brotli）、透传 X-Real-IP 与 X-Forwarded-For，并配置 `proxy_intercept_errors on; error_page 444 = @mafl_drop;` 以支持 IP 白名单 444 静默断连。
+   - 注意：如果域名经过 Cloudflare 代理或 cloudflared 隧道，不要把 X-Real-IP 设为 Cloudflare 的 `$remote_addr`（需省略 X-Real-IP 让 Mafl 读取 CF-Connecting-IP，或配置 set_real_ip_from）。
+   - 如果使用 Caddy / Traefik / Cloudflare Tunnel 等非 Nginx 反代，请将 IP 白名单拦截动作设为 `403` 或 `404`（不要用 `drop`）。
+   - 执行 `nginx -t` 校验通过后重载服务。
+5. 完成端到端自动验证并汇报结果：
+   - 验证 `/`（首页 SSR 渲染）、`/api/health`、`/api/settings` 均返回 HTTP 200。
+   - 调用 `POST /api/admin/auth/login` 验证后台登录正常（最终输出不要回显密码），并请求 `GET /api/admin/access-control/status` 核对识别到的 `clientIp` 是否为真实客户端 IP（不能是 `172.x.x.1` 网桥 IP 或 CDN 回源 IP）。
+   - 在容器内检测可选联网功能的出网连通性（www.bing.com、api.open-meteo.com、cdn.jsdelivr.net、api.iconify.design），如有受限项在报告中明确标出。
+   - 若要求开启 IP 白名单，先确认当前 IP 已在白名单内再启用，并验证白名单放行与非白名单拦截均按预期生效且未自锁。
+6. 输出简洁的交付摘要：首页地址、`/admin` 后台地址、容器与反代运行状态、各项验收结果以及应急恢复方法（不要输出明文密码）。
 ```
 
 ---

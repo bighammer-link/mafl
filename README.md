@@ -205,6 +205,41 @@ accessControl:
 
 ---
 
+## 📋 Deployment Requirements & Feature Dependencies
+
+### IP Allowlist (`Access Control`) Prerequisites
+
+Mafl's built-in IP Allowlist works out of the box with zero extra dependencies for **direct connections**, and supports **reverse proxies** when configured properly:
+
+1. **Trusted Proxy & Real-IP Header Resolution**
+   - When `accessControl.trustProxy: true` (default), Mafl only trusts forwarded IP headers if the immediate TCP connection comes from a **loopback or private network** (`127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16`, `::1`, `fc00::/7`, `fe80::/10`). Public direct requests cannot spoof these headers.
+   - Header precedence: `X-Real-IP` → `CF-Connecting-IP` → `X-Forwarded-For` (first valid IP).
+   - **Behind Cloudflare (orange cloud / `cloudflared`) + Nginx**: Do **not** set `proxy_set_header X-Real-IP $remote_addr;` in Nginx unless Nginx restores the real client IP via `set_real_ip_from`, because `$remote_addr` will be Cloudflare's edge IP and `X-Real-IP` takes precedence over `CF-Connecting-IP`. Omit `X-Real-IP` so Mafl reads `CF-Connecting-IP` directly, or configure `ngx_http_realip_module`.
+   - **Port binding behind a reverse proxy**: Change `ports` in `docker-compose.yml` from `'3000:3000'` to `'127.0.0.1:3000:3000'` so visitors cannot bypass your reverse proxy.
+2. **Block Action (`drop` vs `403` / `404`) by Deployment Type**
+   - **Direct access (no reverse proxy)**: `drop` destroys the TCP socket directly — no extra setup needed.
+   - **Nginx reverse proxy**: When Mafl detects a proxied request, `drop` returns `HTTP 444`. You **must** add `proxy_intercept_errors on; error_page 444 = @mafl_drop;` (see Nginx example below) for a true silent connection drop; otherwise browsers receive an empty `444` response.
+   - **Caddy / Traefik / Nginx Proxy Manager / Cloudflare Tunnel**: Non-Nginx proxies do not support Nginx's native `return 444` silent drop and may surface `444` or `502`. Choose **`403`** or **`404`** as the block action (or enforce IP rules at the proxy/WAF layer).
+3. **Pre-Activation Check (Docker NAT Warning)**
+   - In some Docker bridge environments (e.g., `userland-proxy`, IPv6-to-IPv4 port mapping, or Docker Desktop without a reverse proxy), the container may see the bridge gateway (`172.17.0.1`) instead of your real client IP.
+   - **Before enabling IP Allowlist**, open `/admin → Access Control` and verify that **"Your Current Client IP"** shows your real public/LAN IP (not `172.x.x.1` or a CDN edge IP).
+   - Loopback (`127.0.0.1` / `::1`) is always allowed, so Docker's built-in `HEALTHCHECK` (`/api/health`) stays healthy even when IP Allowlist is enabled.
+
+### External Network & Feature Dependencies
+
+Core features run **100% offline**. Optional online features require outbound access from the container as listed below:
+
+| Feature | Required Outbound Access / Condition | Behavior When Offline / Blocked |
+| :--- | :--- | :--- |
+| **Homepage, `/admin`, Local Icon Upload, Solid Background** | None (fully offline) | Works normally |
+| **IP Allowlist — Static IP / CIDR** | None (Nginx `error_page 444` only needed for `action: drop`) | Works normally |
+| **IP Allowlist — DDNS Hostnames** | Container DNS (`A` / `AAAA`) resolution | Keeps last cached IPs; cannot resolve new hostnames |
+| **Bing Daily Wallpaper** | `www.bing.com` | Falls back to the latest locally cached wallpaper |
+| **Open-Meteo Weather & City Search** | `api.open-meteo.com`, `geocoding-api.open-meteo.com` | Weather widget hides gracefully; homepage unaffected |
+| **Multi-Source Logo Search** | Libraries: `cdn.jsdelivr.net`; Web Search: `duckduckgo.com` / `search.brave.com`; Vectors: `api.iconify.design` | Local Upload, Saved Library, and URL/Emoji still work |
+
+---
+
 ## 🌐 Recommended Nginx Reverse Proxy (Silent `444` Drop + Brotli + WebSocket)
 
 When deploying behind Nginx with IP Allowlist (`action: drop`), map upstream `444` responses to Nginx's native connection close and enable Brotli/Gzip compression:
@@ -261,6 +296,43 @@ server {
         proxy_read_timeout 86400;
     }
 }
+```
+
+---
+
+## 🤖 Deploy & Verify with an AI Agent (Ready-to-Use Prompt)
+
+If you use an AI coding/ops agent (such as Claude Code, Codex, Cursor, or Antigravity) to deploy Mafl Admin Edition onto your server, paste the prompt below and replace the `<PLACEHOLDERS>`:
+
+```text
+Please deploy and fully verify https://github.com/bighammer-link/mafl on this server.
+
+Deployment parameters:
+- Install directory: /opt/mafl-app (data directory: /opt/mafl-data)
+- Admin password (MAFL_ADMIN_PASSWORD): <YOUR_STRONG_PASSWORD>
+- Admin username (optional, default admin): admin
+- Access mode: <Choose ONE: "Nginx HTTPS reverse proxy for domain <YOUR_DOMAIN>" OR "Direct port 3000 on LAN">
+- IP Allowlist: <Choose ONE: "Keep disabled for now" OR "Enable after verifying real client IP, allow: <YOUR_IP_OR_CIDR_OR_DDNS>">
+- Default language / theme: en / light
+
+Step-by-step requirements:
+1. Check prerequisites (Docker, Docker Compose; plus Nginx & Certbot if using Nginx HTTPS).
+2. Clone the repo into the install directory, initialize <data_dir>/config.yml from .example/config.yml, and configure docker-compose.yml:
+   - Mount <data_dir>:/app/data and set MAFL_ADMIN_PASSWORD.
+   - If using a reverse proxy on the same host, bind ports to 127.0.0.1:3000:3000; otherwise bind 3000:3000.
+3. Build and start the container (`docker compose up -d --build`) and wait until `/api/health` returns HTTP 200 and container status is healthy.
+4. If using Nginx HTTPS reverse proxy:
+   - Obtain/configure TLS certificate for <YOUR_DOMAIN>.
+   - Configure Nginx following README.md: keepalive upstream to 127.0.0.1:3000, WebSocket Upgrade headers, Gzip (and Brotli if available), `X-Real-IP` & `X-Forwarded-For`, plus `proxy_intercept_errors on; error_page 444 = @mafl_drop;` for silent IP allowlist drops.
+   - Note: If behind Cloudflare Proxy/Tunnel, do NOT overwrite X-Real-IP with Cloudflare's `$remote_addr` (let Mafl read CF-Connecting-IP or configure set_real_ip_from).
+   - If using Caddy/Traefik/Cloudflare Tunnel instead of Nginx, keep `accessControl.action` set to `403` or `404` instead of `drop`.
+   - Validate config (`nginx -t`) and reload cleanly.
+5. Run automated end-to-end verification tests:
+   - Verify HTTP 200 on `/` (homepage SSR), `/api/health`, and `/api/settings`.
+   - Test `/admin` authentication via `POST /api/admin/auth/login` (do not echo the password in final output) and query `GET /api/admin/access-control/status` to confirm `clientIp` resolves to the real visitor IP (NOT `172.x.x.1` or a CDN edge IP).
+   - Test outbound feature connectivity from inside the container (`www.bing.com`, `api.open-meteo.com`, `cdn.jsdelivr.net`, `api.iconify.design`) and report any blocked endpoints.
+   - If IP Allowlist was requested, verify my IP is allowed and simulate/confirm non-allowlisted traffic is blocked according to the chosen action without locking me out.
+6. Provide a concise final report with: Homepage URL, `/admin` URL, container & proxy status, test results, and emergency recovery commands (without printing passwords).
 ```
 
 ---
